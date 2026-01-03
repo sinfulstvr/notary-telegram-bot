@@ -3,9 +3,11 @@ import os
 import asyncio
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
+from dotenv import load_dotenv
 
 LANG_FILE = "data/languages.json"
-TOKEN = "8350778436:AAEGN6tCYbLSpB1xdwEFA237l_M7Syjxnqc"
+load_dotenv() # Загрузка переменных из .env файла
+TOKEN = os.getenv("BOT_TOKEN")
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
