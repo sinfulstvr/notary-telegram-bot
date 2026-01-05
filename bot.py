@@ -9,29 +9,46 @@ LANG_FILE = "data/languages.json"
 load_dotenv() # Загрузка переменных из .env файла
 TOKEN = os.getenv("BOT_TOKEN")
 
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN is not set. Check your .env file")
+
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-def load_languages():
-    """
-    Загружает языки пользователей из файла
-    """
-    if not os.path.exists(LANG_FILE):
-        return {}
+class LanguageManager:
+    def __init__(self, file_path: str):
+        self.file_path = file_path
+        self.user_language = {}
 
-    with open(LANG_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+    def load_languages(self): #1
+        """
+        Загружает языки пользователей из файла
+        """
+        if not os.path.exists(self.file_path):
+            self.user_language = {}
+            return 
+        with open(self.file_path, "r", encoding="utf-8") as f:
+            self.user_language = json.load(f)
 
+    def save_languages(self):  #2
+        """
+        Сохраняет языки пользователей в файл
+        """
+        with open(self.file_path, "w", encoding="utf-8") as f:
+            json.dump(self.user_language, f, ensure_ascii=False, indent=2)
 
-def save_languages(data: dict):
-    """
-    Сохраняет языки пользователей в файл
-    """
-    with open(LANG_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-# 🧠 Хранилище языков пользователей (пока в памяти)
-user_language = load_languages()
+    # 🧠 Хранилище языков пользователей (пока в памяти)
+    def set_language(self, user_id: int, lang: str):
+        self.user_language[user_id] = lang #сохранили язык из user_language в lang: str
+        self.save_languages() #присвоили пользователю сохраненный язык
+        
+        
+    def get_language(self, user_id: int):
+            return self.user_language.get(user_id, "KZ") # вернули язык пользователя | вернем по умолчанию
+     
+language_manager = LanguageManager(LANG_FILE)
+language_manager.load_languages()
+#################################
 
 
 
@@ -41,7 +58,7 @@ user_language = load_languages()
     "ℹ️ Ақпарат"
 ])
 async def info_button_handler(message: types.Message):
-    lang = user_language.get(message.from_user.id, "RU")
+    lang = language_manager.get_language(message.from_user.id)
 
     if lang == "KZ":
         text = (
@@ -55,7 +72,7 @@ async def info_button_handler(message: types.Message):
         text = (
             "🆔 State License Number: 0001170 (08.04.2008)\n"
             "📍 Address: Almaty, Zharokova 188\n"
-            "🕘 Working hours: Mon–Sat 9:00–122:00\n"
+            "🕘 Working hours: Mon–Sat 9:00–22:00\n"
             "📞 Phone: +7 701 744 1360\n"
             "✉️ Email: dgala72@mail.ru\n"
         )
@@ -85,7 +102,6 @@ def language_keyboard():
         resize_keyboard=True
     )
 
-
 def main_menu_keyboard(lang: str):
     """
     Главное меню в зависимости от языка
@@ -114,7 +130,6 @@ def main_menu_keyboard(lang: str):
         resize_keyboard=True
     )
 
-
 @dp.message(Command("start"))
 async def start_handler(message: types.Message):
     """
@@ -125,7 +140,6 @@ async def start_handler(message: types.Message):
         "Выберите язык / Тілді таңдаңыз / Choose language",
         reply_markup=language_keyboard()
     )
-
 
 @dp.message(lambda message: message.text in ["🇰🇿 Қазақша", "🇷🇺 Русский", "🇬🇧 English"])
 async def language_handler(message: types.Message):
@@ -142,12 +156,10 @@ async def language_handler(message: types.Message):
         lang = "RU"
         greeting = "Добро пожаловать! 👋"
 
-    # 🧠 сохраняем язык пользователя В ПАМЯТИ
-    user_language[message.from_user.id] = lang
-
-    # 💾 СОХРАНЯЕМ В ФАЙЛ (ВОТ ЭТОГО НЕ ХВАТАЛО)
-    save_languages(user_language)
-
+    # сохраняем язык пользователя В ПАМЯТИ
+    # СОХРАНЯЕМ В ФАЙЛ (ВОТ ЭТОГО НЕ ХВАТАЛО)
+    language_manager.set_language(message.from_user.id, lang)
+    
     await message.answer(
         greeting,
         reply_markup=main_menu_keyboard(lang)
