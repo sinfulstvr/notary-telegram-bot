@@ -15,7 +15,6 @@ if not TOKEN:
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-
 class LanguageManager:
     def __init__(self, file_path: str):
         self.file_path = file_path
@@ -43,15 +42,11 @@ class LanguageManager:
         self.user_language[user_id] = lang #сохранили язык из user_language в lang: str
         self.save_languages() #присвоили пользователю сохраненный язык
         
-        
     def get_language(self, user_id: int):
             return self.user_language.get(user_id, "KZ") # вернули язык пользователя | вернем по умолчанию
      
 language_manager = LanguageManager(LANG_FILE)
 language_manager.load_languages()
-
-
-#################################
 
 
 class InfoService:
@@ -86,30 +81,10 @@ class InfoService:
         return text
 info_service = InfoService()
 
-@dp.message(lambda message: message.text in [
-    "ℹ️ Информация",
-    "ℹ️ Information",
-    "ℹ️ Ақпарат"
-])
-async def info_button_handler(message: types.Message):
-    lang = language_manager.get_language(message.from_user.id)
-    text = info_service.get_info(lang)
-    await message.answer(text)
 
-@dp.message(lambda message: message.text in [
-    "📋 Услуги",
-    "📋 Services",
-    "📋 Қызметтер"
-])
-async def services_button_handler(message: types.Message):
-    lang = language_manager.get_language(message.from_user.id)
-    text = services_service.get_services(lang)
-    await message.answer(text)
-    
-#####################################
 class KeyboardFactory:
 
-    def language_keyboard(self, kyeboard):
+    def language_keyboard(self):
         """
         Клавиатура выбора языка
         """
@@ -124,31 +99,6 @@ class KeyboardFactory:
     )
 keyboard_factory = KeyboardFactory()
 
-@dp.message(lambda message: message.text in ["🇰🇿 Қазақша", "🇷🇺 Русский", "🇬🇧 English"])
-async def language_handler(message: types.Message):
-    """
-    Обработка выбора языка
-    """
-    if message.text.startswith("🇰🇿"):
-        lang = "KZ"
-        greeting = "Қош келдіңіз! 👋"
-    elif message.text.startswith("🇬🇧"):
-        lang = "EN"
-        greeting = "Welcome! 👋"
-    else:
-        lang = "RU"
-        greeting = "Добро пожаловать! 👋"
-
-    # сохраняем язык пользователя В ПАМЯТИ
-    # СОХРАНЯЕМ В ФАЙЛ (ВОТ ЭТОГО НЕ ХВАТАЛО)
-    language_manager.set_language(message.from_user.id, lang)
-    
-    await message.answer(
-        greeting,
-        reply_markup=main_menu_keyboard(lang)
-    )
-
-#######################
 
 class ServicesService:
     def get_services(self, lang: str) -> str:
@@ -182,19 +132,73 @@ class ServicesService:
 services_service = ServicesService()
     
 
-@dp.message(Command("start"))
-async def start_handler(message: types.Message):
-    """
-    Telegram САМ показывает кнопку Start.
-    После нажатия — выбор языка.
-    """
-    await message.answer(
-        "Выберите язык / Тілді таңдаңыз / Choose language",
-        reply_markup=language_keyboard()
-    )
+class BotHandlers:
+    def __init__(self, dp, language_manager, info_service, keyboard_factory, services_service):
+        self.dp = dp
+        self.language_manager = language_manager
+        self.info_service = info_service
+        self.keyboard_factory = keyboard_factory
+        self.services_service = services_service
+        self.register_handlers()
 
+    def register_handlers(self):
+        @self.dp.message(Command("start"))
+        async def start_handler(message: types.Message):
+            """
+            Telegram САМ показывает кнопку Start.
+            После нажатия — выбор языка.
+            """
+            await message.answer(
+                "Выберите язык / Тілді таңдаңыз / Choose language",
+                reply_markup=self.keyboard_factory.language_keyboard()
+                )
+            
+        @self.dp.message(lambda message: message.text in [
+            "ℹ️ Информация",
+            "ℹ️ Information",
+            "ℹ️ Ақпарат"
+        ])
+        async def info_button_handler(message: types.Message):
+            lang = self.language_manager.get_language(message.from_user.id)
+            text = self.info_service.get_info(lang)
+            await message.answer(text)
+
+        @self.dp.message(lambda message: message.text in [
+            "📋 Услуги",
+            "📋 Services",
+            "📋 Қызметтер"
+        ])
+        async def services_button_handler(message: types.Message):
+            lang = language_manager.get_language(message.from_user.id)
+            text = services_service.get_services(lang)
+            await message.answer(text)
+
+        @self.dp.message(lambda message: message.text in ["🇰🇿 Қазақша", "🇷🇺 Русский", "🇬🇧 English"])
+        async def language_handler(message: types.Message):
+            """
+            Обработка выбора языка
+            """
+            if message.text.startswith("🇰🇿"):
+                lang = "KZ"
+                greeting = "Қош келдіңіз! 👋"
+            elif message.text.startswith("🇬🇧"):
+                lang = "EN"
+                greeting = "Welcome! 👋"
+            else:
+                lang = "RU"
+                greeting = "Добро пожаловать! 👋"
+            # сохраняем язык пользователя В ПАМЯТИ
+            # СОХРАНЯЕМ В ФАЙЛ (ВОТ ЭТОГО НЕ ХВАТАЛО)
+            language_manager.set_language(message.from_user.id, lang)
+    
+            await message.answer(
+                greeting,
+                reply_markup=None
+            )
+            
 async def main():
     await dp.start_polling(bot)
+
 
 
 if __name__ == "__main__":
