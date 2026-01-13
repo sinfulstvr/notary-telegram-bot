@@ -83,20 +83,46 @@ info_service = InfoService()
 
 
 class KeyboardFactory:
-
     def language_keyboard(self):
         """
         Клавиатура выбора языка
         """
         keyboard = [
-        [types.KeyboardButton(text="🇰🇿 Қазақша")],
-        [types.KeyboardButton(text="🇷🇺 Русский")],
-        [types.KeyboardButton(text="🇬🇧 English")]
-    ]
+            [types.KeyboardButton(text="🇰🇿 Қазақша")],
+            [types.KeyboardButton(text="🇷🇺 Русский")],
+            [types.KeyboardButton(text="🇬🇧 English")]
+        ]
         return types.ReplyKeyboardMarkup(
-        keyboard=keyboard,
-        resize_keyboard=True
-    )
+            keyboard=keyboard,
+            resize_keyboard=True
+        )
+    
+    def main_menu(self, lang: str):
+        if lang == "KZ":
+            buttons = [
+                ["ℹ️ Ақпарат"],
+                ["📋 Қызметтер"],
+                ["📅 Қабылдауға жазылу"]
+            ]
+        elif lang == "EN":
+            buttons = [
+                ["ℹ️ Information"],
+                ["📋 Services"],
+                ["📅 Book an appointment"]
+            ]
+        else:  # RU
+            buttons = [
+                ["ℹ️ Информация"],
+                ["📋 Услуги"],
+                ["📅 Записаться на приём"]
+            ]
+
+        keyboard = [[types.KeyboardButton(text=b)] for row in buttons for b in row]
+
+        return types.ReplyKeyboardMarkup(
+            keyboard=keyboard,
+            resize_keyboard=True
+        )
 keyboard_factory = KeyboardFactory()
 
 
