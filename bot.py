@@ -15,6 +15,7 @@ if not TOKEN:
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
+
 class LanguageManager:
     def __init__(self, file_path: str):
         self.file_path = file_path
@@ -48,9 +49,42 @@ class LanguageManager:
      
 language_manager = LanguageManager(LANG_FILE)
 language_manager.load_languages()
+
+
 #################################
 
 
+class InfoService:
+    def get_info(self, lang: str) -> str:
+        """
+        Возвращает текст информации в зависимости от языка
+        """
+        if lang == "KZ":
+            text = (
+                "🆔 Мемлекеттік лицензия нөмірі: 0001170 (08.04.2008)\n"
+                "📍 Мекенжай: Алматы қ., Жароков 188 к-сі\n"
+                "🕘 Жұмыс уақыты: Дс–Сб 9:00–22:00\n"
+                "📞 Телефон: +7 701 744 1360\n"
+                "✉️ Электрондық пошта: dgala72@mail.ru\n"
+                )
+        elif lang == "EN":
+            text = (
+                "🆔 State License Number: 0001170 (08.04.2008)\n"
+                "📍 Address: Almaty, Zharokova 188\n"
+                "🕘 Working hours: Mon–Sat 9:00–22:00\n"
+                "📞 Phone: +7 701 744 1360\n"
+                "✉️ Email: dgala72@mail.ru\n"
+                )
+        else:
+            text = (
+                "🆔 Номер государственной лицензии: 0001170 (08.04.2008)\n"
+                "📍 Адрес: Алматы, ул. Жарокова, 188\n"
+                "🕘 График: Пн–Сб 9:00–22:00\n"
+                "📞 Телефон: +7 701 744 1360\n"
+                "✉️ Почта: dgala72@mail.ru\n"
+                )
+        return text
+info_service = InfoService()
 
 @dp.message(lambda message: message.text in [
     "ℹ️ Информация",
@@ -59,87 +93,36 @@ language_manager.load_languages()
 ])
 async def info_button_handler(message: types.Message):
     lang = language_manager.get_language(message.from_user.id)
-
-    if lang == "KZ":
-        text = (
-            "🆔 Мемлекеттік лицензия нөмірі: 0001170 (08.04.2008)\n"
-            "📍 Мекенжай: Алматы қ., Жароков 188 к-сі\n"
-            "🕘 Жұмыс уақыты: Дс–Сб 9:00–22:00\n"
-            "📞 Телефон: +7 701 744 1360\n"
-            "✉️ Электрондық пошта: dgala72@mail.ru\n"
-        )
-    elif lang == "EN":
-        text = (
-            "🆔 State License Number: 0001170 (08.04.2008)\n"
-            "📍 Address: Almaty, Zharokova 188\n"
-            "🕘 Working hours: Mon–Sat 9:00–22:00\n"
-            "📞 Phone: +7 701 744 1360\n"
-            "✉️ Email: dgala72@mail.ru\n"
-        )
-    else:
-        text = (
-            "🆔 Номер государственной лицензии: 0001170 (08.04.2008)\n"
-            "📍 Адрес: Алматы, ул. Жарокова, 188\n"
-            "🕘 График: Пн–Сб 9:00–22:00\n"
-            "📞 Телефон: +7 701 744 1360\n"
-            "✉️ Почта: dgala72@mail.ru\n"
-        )
-
+    text = info_service.get_info(lang)
     await message.answer(text)
 
+@dp.message(lambda message: message.text in [
+    "📋 Услуги",
+    "📋 Services",
+    "📋 Қызметтер"
+])
+async def services_button_handler(message: types.Message):
+    lang = language_manager.get_language(message.from_user.id)
+    text = services_service.get_services(lang)
+    await message.answer(text)
+    
+#####################################
+class KeyboardFactory:
 
-def language_keyboard():
-    """
-    Клавиатура выбора языка
-    """
-    keyboard = [
+    def language_keyboard(self, kyeboard):
+        """
+        Клавиатура выбора языка
+        """
+        keyboard = [
         [types.KeyboardButton(text="🇰🇿 Қазақша")],
         [types.KeyboardButton(text="🇷🇺 Русский")],
         [types.KeyboardButton(text="🇬🇧 English")]
     ]
-    return types.ReplyKeyboardMarkup(
+        return types.ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True
     )
-
-def main_menu_keyboard(lang: str):
-    """
-    Главное меню в зависимости от языка
-    """
-    if lang == "KZ":
-        buttons = [
-            ["ℹ️ Ақпарат"],
-            ["📋 Қызметтер"],
-            ["📅 Қабылдауға жазылу"]
-        ]
-    elif lang == "EN":
-        buttons = [
-            ["ℹ️ Information"],
-            ["📋 Services"],
-            ["📅 Book an appointment"]
-        ]
-    else:  # RU common
-        buttons = [
-            ["ℹ️ Информация"],
-            ["📋 Услуги"],
-            ["📅 Записаться на приём"]
-        ]
-
-    return types.ReplyKeyboardMarkup(
-        keyboard=[[types.KeyboardButton(text=b)] for row in buttons for b in row],
-        resize_keyboard=True
-    )
-
-@dp.message(Command("start"))
-async def start_handler(message: types.Message):
-    """
-    Telegram САМ показывает кнопку Start.
-    После нажатия — выбор языка.
-    """
-    await message.answer(
-        "Выберите язык / Тілді таңдаңыз / Choose language",
-        reply_markup=language_keyboard()
-    )
+keyboard_factory = KeyboardFactory()
 
 @dp.message(lambda message: message.text in ["🇰🇿 Қазақша", "🇷🇺 Русский", "🇬🇧 English"])
 async def language_handler(message: types.Message):
@@ -165,6 +148,50 @@ async def language_handler(message: types.Message):
         reply_markup=main_menu_keyboard(lang)
     )
 
+#######################
+
+class ServicesService:
+    def get_services(self, lang: str) -> str:
+        """
+        Возвращает текст услуг в зависимости от языка
+        """
+        if lang == "KZ":
+            return (
+                "📋 Қызметтер:\n"
+                "• Сенімхаттарды рәсімдеу\n"
+                "• Құжаттарды нотариалдық куәландыру\n"
+                "• Мұрагерлік істер\n"
+                "• Жылжымайтын мүлік мәмілелері"
+            )
+        elif lang == "EN":
+            return (
+                "📋 Services:\n"
+                "• Powers of attorney\n"
+                "• Document notarization\n"
+                "• Inheritance cases\n"
+                "• Real estate transactions"
+            )
+        else:
+            return (
+                "📋 Услуги:\n"
+                "• Оформление доверенностей\n"
+                "• Нотариальное заверение документов\n"
+                "• Наследственные дела\n"
+                "• Сделки с недвижимостью"
+            )
+services_service = ServicesService()
+    
+
+@dp.message(Command("start"))
+async def start_handler(message: types.Message):
+    """
+    Telegram САМ показывает кнопку Start.
+    После нажатия — выбор языка.
+    """
+    await message.answer(
+        "Выберите язык / Тілді таңдаңыз / Choose language",
+        reply_markup=language_keyboard()
+    )
 
 async def main():
     await dp.start_polling(bot)
