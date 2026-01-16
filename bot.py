@@ -133,31 +133,27 @@ class ServicesService:
         """
         if lang == "KZ":
             return (
-                "📋 Қызметтер:\n"
-                "• Сенімхаттарды рәсімдеу\n"
-                "• Құжаттарды нотариалдық куәландыру\n"
-                "• Мұрагерлік істер\n"
-                "• Жылжымайтын мүлік мәмілелері"
+                "НОТАРИАТТЫҚ ӘРЕКЕТТЕР ЖӘНЕ БАСҚА ҚЫЗМЕТТЕР ҮШІН ТӨЛЕМДЕР, "
+                "Көшірмелерді (телнұсқаларды) БЕРГЕН ЖӘНЕ КЕҢЕС БЕРГЕНІ ҮШІН, "
+                "2026 жылғы 1 қаңтардан бастап\n\n"
+                "MRP — 4 325 теңге"
             )
         elif lang == "EN":
             return (
-                "📋 Services:\n"
-                "• Powers of attorney\n"
-                "• Document notarization\n"
-                "• Inheritance cases\n"
-                "• Real estate transactions"
+                "For more information\n"
+                "on services, please\n"
+                "contact our direct line\n"
+                "☎️ +77017441360"
             )
         else:
             return (
-                "📋 Услуги:\n"
-                "• Оформление доверенностей\n"
-                "• Нотариальное заверение документов\n"
-                "• Наследственные дела\n"
-                "• Сделки с недвижимостью"
+                "РАЗМЕРЫ СТАВОК ЗА СОВЕРШЕНИЕ НОТАРИАЛЬНЫХ ДЕЙСТВИЙ И ИНЫХ УСЛУГ, "
+                "ЗА ВЫДАЧУ КОПИЙ (ДУБЛИКАТОВ), ОСУЩЕСТВЛЕНИЕ КОНСУЛЬТИРОВАНИЯ "
+                "с 01.01.2026 года\n\n"
+                "МРП — 4325 тенге"
             )
 services_service = ServicesService()
     
-
 class BotHandlers:
     def __init__(self, dp, language_manager, info_service, keyboard_factory, services_service):
         self.dp = dp
@@ -190,13 +186,21 @@ class BotHandlers:
             await message.answer(text)
 
         @self.dp.message(lambda message: message.text in [
-            "📋 Услуги",
-            "📋 Services",
-            "📋 Қызметтер"
+        "📋 Услуги",
+        "📋 Services",
+        "📋 Қызметтер"
         ])
         async def services_button_handler(message: types.Message):
-            lang = language_manager.get_language(message.from_user.id)
-            text = services_service.get_services(lang)
+            await message.answer_photo(
+                types.FSInputFile("data/service1.png")
+            )
+
+            await message.answer_photo(
+                types.FSInputFile("data/service2.png")
+            )
+
+            lang = self.language_manager.get_language(message.from_user.id)
+            text = self.services_service.get_services(lang)
             await message.answer(text)
 
         @self.dp.message(lambda message: message.text in ["🇰🇿 Қазақша", "🇷🇺 Русский", "🇬🇧 English"])
@@ -215,12 +219,19 @@ class BotHandlers:
                 greeting = "Добро пожаловать! 👋"
             # сохраняем язык пользователя В ПАМЯТИ
             # СОХРАНЯЕМ В ФАЙЛ (ВОТ ЭТОГО НЕ ХВАТАЛО)
-            language_manager.set_language(message.from_user.id, lang)
+            self.language_manager.set_language(message.from_user.id, lang)
     
             await message.answer(
                 greeting,
-                reply_markup=None
+                reply_markup=self.keyboard_factory.main_menu(lang)
             )
+handlers = BotHandlers(
+    dp,
+    language_manager,
+    info_service,
+    keyboard_factory,
+    services_service
+)
             
 async def main():
     await dp.start_polling(bot)
